@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FleetPulse — Real-Time Fleet Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root {
+  --bg-0:#000;--bg-1:#080808;--bg-2:#0e0e0e;--bg-3:#141414;--bg-4:#1a1a1a;--bg-5:#222;
+  --border-1:#1a1a1a;--border-2:#262626;--border-3:#333;
+  --text-1:#f5f5f7;--text-2:#a1a1a6;--text-3:#6e6e73;--text-4:#48484a;
+  --blue:#0a84ff;--green:#30d158;--red:#ff453a;--orange:#ff9f0a;--yellow:#ffd60a;--purple:#bf5af2;--teal:#64d2ff;
+  --font:'Outfit',-apple-system,sans-serif;--mono:'JetBrains Mono',monospace;
+  --r-md:12px;--r-sm:8px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg-0);color:var(--text-1);font-family:var(--font);-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#2a2a2a;border-radius:3px}
+
+/* ── LANDING PAGE ── */
+.lp-nav{position:fixed;top:0;left:0;right:0;z-index:200;height:64px;background:rgba(0,0,0,.8);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-bottom:1px solid var(--border-1);display:flex;align-items:center;justify-content:space-between;padding:0 48px}
+.lp-nav-brand{display:flex;align-items:center;gap:12px;text-decoration:none}
+.lp-nav-logo{width:36px;height:36px;border-radius:10px;background:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#000}
+.lp-nav-name{font-size:16px;font-weight:700;color:var(--text-1);letter-spacing:-.3px}
+.lp-nav-links{display:flex;align-items:center;gap:32px}
+.lp-nav-link{font-size:13px;font-weight:500;color:var(--text-3);text-decoration:none;transition:color .2s;cursor:pointer}
+.lp-nav-link:hover{color:var(--text-1)}
+.lp-nav-cta{height:36px;padding:0 20px;background:var(--text-1);color:var(--bg-0);border:none;border-radius:var(--r-sm);font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;transition:opacity .2s;text-decoration:none;display:flex;align-items:center}
+.lp-nav-cta:hover{opacity:.85}
+.lp-s{padding:120px 48px;max-width:1200px;margin:0 auto}
+.lp-sl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--blue);margin-bottom:16px}
+.lp-st{font-size:40px;font-weight:800;letter-spacing:-1.5px;line-height:1.15;color:var(--text-1);margin-bottom:16px}
+.lp-ss{font-size:17px;font-weight:400;color:var(--text-3);line-height:1.6;max-width:560px}
+.lp-hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding-top:64px}
+.lp-hero-c{text-align:center;max-width:800px;margin:0 auto 64px}
+.lp-hero-t{font-size:64px;font-weight:800;letter-spacing:-2.5px;line-height:1.05;color:var(--text-1);margin-bottom:24px}
+.lp-hero-ss{font-size:20px;font-weight:400;color:var(--text-3);line-height:1.6;max-width:520px;margin:0 auto 40px}
+.lp-hero-a{display:flex;align-items:center;justify-content:center;gap:16px}
+.lp-bp{height:48px;padding:0 32px;background:var(--text-1);color:var(--bg-0);border:none;border-radius:var(--r-sm);font-family:var(--font);font-size:15px;font-weight:600;cursor:pointer;transition:opacity .2s;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.lp-bp:hover{opacity:.85}
+.lp-bs{height:48px;padding:0 32px;background:transparent;color:var(--text-2);border:1px solid var(--border-3);border-radius:var(--r-sm);font-family:var(--font);font-size:15px;font-weight:600;cursor:pointer;transition:all .2s;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.lp-bs:hover{border-color:var(--text-4);color:var(--text-1);background:var(--bg-3)}
+.lp-prev{max-width:1080px;margin:0 auto;border-radius:16px;border:1px solid var(--border-2);overflow:hidden;box-shadow:0 32px 80px rgba(0,0,0,.6);position:relative;cursor:pointer;background:var(--bg-2)}
+.lp-prev:hover{box-shadow:0 32px 80px rgba(0,0,0,.7)}
+.lp-mock-top{height:40px;background:var(--bg-1);border-bottom:1px solid var(--border-1);display:flex;align-items:center;padding:0 16px;gap:8px}
+.lp-md{width:8px;height:8px;border-radius:50%}.lp-md.r{background:#ff5f57}.lp-md.y{background:#febc2e}.lp-md.g{background:#28c840}
+.lp-mock-url{flex:1;height:24px;background:var(--bg-3);border-radius:6px;margin-left:8px;display:flex;align-items:center;padding:0 10px;font-size:10px;color:var(--text-4);font-family:var(--mono)}
+.lp-mock-b{display:flex;height:420px}
+.lp-mock-sb{width:48px;background:var(--bg-1);border-right:1px solid var(--border-1);display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:8px}
+.lp-mock-sbl{width:26px;height:26px;border-radius:7px;background:var(--blue);margin-bottom:8px}
+.lp-mock-sbi{width:26px;height:26px;border-radius:6px;background:var(--bg-3)}.lp-mock-sbi.a{background:rgba(10,132,255,.12)}
+.lp-mock-mn{flex:1;display:flex;flex-direction:column}
+.lp-mock-kr{display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid var(--border-1)}
+.lp-mock-k{flex:1;height:48px;background:var(--bg-3);border:1px solid var(--border-1);border-radius:6px;padding:8px}
+.lp-mock-kl{width:36px;height:3px;background:var(--bg-5);border-radius:2px;margin-bottom:6px}
+.lp-mock-kv{width:44px;height:6px;border-radius:2px}
+.lp-mock-mp{flex:1;background:var(--bg-2);position:relative;overflow:hidden}
+.lp-mock-mg{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.012) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.012) 1px,transparent 1px);background-size:40px 40px}
+.lp-mock-mk{position:absolute;width:12px;height:12px;border-radius:50%}
+.lp-mock-pn{width:240px;background:var(--bg-1);border-left:1px solid var(--border-1);padding:8px;display:flex;flex-direction:column;gap:5px}
+.lp-mock-pt{display:flex;gap:3px;margin-bottom:3px}.lp-mock-ptb{height:22px;flex:1;background:var(--bg-3);border-radius:4px}.lp-mock-ptb.a{border-bottom:2px solid var(--blue)}
+.lp-mock-al{height:44px;background:var(--bg-3);border:1px solid var(--border-1);border-radius:6px}
+.lp-pbadge{position:absolute;bottom:16px;right:16px;background:rgba(0,0,0,.75);backdrop-filter:blur(12px);border:1px solid var(--border-2);border-radius:8px;padding:8px 16px;font-size:12px;font-weight:600;color:var(--text-2);display:flex;align-items:center;gap:8px}
+.lp-pbadge .lp-gd{width:6px;height:6px;background:var(--green);border-radius:50%;animation:lpp 2s ease infinite}
+@keyframes lpp{0%,100%{box-shadow:0 0 0 0 rgba(48,209,88,.4)}50%{box-shadow:0 0 0 6px rgba(48,209,88,0)}}
+.lp-bg1{background:var(--bg-1);border-top:1px solid var(--border-1);border-bottom:1px solid var(--border-1)}
+.lp-g2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:56px}
+.lp-g3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:56px}
+.lp-g4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:56px}
+.lp-card{background:var(--bg-3);border:1px solid var(--border-1);border-radius:var(--r-md);padding:32px;transition:border-color .2s,background .2s}
+.lp-card:hover{border-color:var(--border-2);background:var(--bg-4)}
+.lp-ci{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:20px}
+.lp-ci svg{width:20px;height:20px}
+.lp-card h3{font-size:16px;font-weight:700;color:var(--text-1);margin-bottom:8px;letter-spacing:-.2px}
+.lp-card p{font-size:14px;color:var(--text-3);line-height:1.55}
+.lp-card.sm h3{font-size:15px}.lp-card.sm p{font-size:13px}
+.lp-mc{text-align:center}.lp-mv{font-size:40px;font-weight:800;font-family:var(--mono);letter-spacing:-2px;margin-bottom:8px}.lp-ml{font-size:13px;font-weight:500;color:var(--text-3)}
+.lp-hf{display:flex;align-items:flex-start;gap:12px;padding:16px;background:var(--bg-3);border:1px solid var(--border-1);border-radius:var(--r-md);transition:border-color .2s}
+.lp-hf:hover{border-color:var(--border-2)}
+.lp-hfd{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.lp-hf span{font-size:13px;font-weight:500;color:var(--text-2);line-height:1.45}
+.lp-cta-inner{max-width:520px;margin:0 auto;text-align:center}
+.lp-cta-inner .lp-ss{margin:0 auto 48px}
+.lp-form{display:flex;flex-direction:column;gap:16px;text-align:left}
+.lp-fr{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.lp-fg{display:flex;flex-direction:column;gap:6px}
+.lp-fl{font-size:12px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px}
+.lp-fi,.lp-fs{height:44px;background:var(--bg-3);border:1px solid var(--border-1);border-radius:var(--r-sm);padding:0 14px;color:var(--text-1);font-family:var(--font);font-size:14px;outline:none;transition:border-color .2s;width:100%}
+.lp-fi::placeholder{color:var(--text-4)}.lp-fi:focus,.lp-fs:focus{border-color:var(--blue)}
+.lp-fs{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%236e6e73' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;cursor:pointer}
+.lp-fs option{background:var(--bg-3);color:var(--text-1)}
+.lp-fb{height:48px;margin-top:8px;background:var(--text-1);color:var(--bg-0);border:none;border-radius:var(--r-sm);font-family:var(--font);font-size:15px;font-weight:600;cursor:pointer;transition:opacity .2s;width:100%}
+.lp-fb:hover{opacity:.85}
+.lp-ok{display:none;text-align:center;padding:32px;background:rgba(48,209,88,.06);border:1px solid rgba(48,209,88,.15);border-radius:var(--r-md)}
+.lp-ok h3{font-size:18px;font-weight:700;color:var(--green);margin-bottom:8px}.lp-ok p{font-size:14px;color:var(--text-3)}
+.lp-footer{border-top:1px solid var(--border-1);padding:48px}
+.lp-footer-inner{max-width:1200px;margin:0 auto;display:flex;align-items:center;justify-content:space-between}
+.lp-footer-brand{display:flex;align-items:center;gap:10px}
+.lp-footer-logo{width:28px;height:28px;border-radius:8px;background:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:10px;color:#000}
+.lp-footer-name{font-size:14px;font-weight:600;color:var(--text-2)}
+.lp-footer-lnks{display:flex;gap:24px}
+.lp-footer-lnk{font-size:12px;color:var(--text-4);text-decoration:none;cursor:pointer;transition:color .2s}
+.lp-footer-lnk:hover{color:var(--text-3)}
+.lp-footer-copy{font-size:12px;color:var(--text-4)}
+#landing-view,#demo-view{display:none}
+#landing-view.active{display:block}
+#demo-view.active{display:flex;overflow:hidden;height:100vh}
+@media(max-width:900px){.lp-nav{padding:0 24px}.lp-s{padding:80px 24px}.lp-hero-t{font-size:40px}.lp-g2{grid-template-columns:1fr}.lp-g3{grid-template-columns:1fr 1fr}.lp-g4{grid-template-columns:1fr 1fr}.lp-fr{grid-template-columns:1fr}.lp-footer-inner{flex-direction:column;gap:24px;text-align:center}.lp-mock-b{height:280px}.lp-mock-pn{width:180px}}
+@media(max-width:600px){.lp-nav-links a:not(.lp-nav-cta),.lp-nav-links span:not(.lp-nav-cta){display:none}.lp-hero-t{font-size:32px;letter-spacing:-1.5px}.lp-st{font-size:28px}.lp-hero-a{flex-direction:column}.lp-g3{grid-template-columns:1fr}.lp-g4{grid-template-columns:1fr}.lp-mock-pn{display:none}.lp-mock-b{height:220px}}
+
+:root {
+  --bg-0:#000;--bg-1:#080808;--bg-2:#0e0e0e;--bg-3:#141414;--bg-4:#1a1a1a;--bg-5:#222;
+  --border-1:#1a1a1a;--border-2:#262626;--border-3:#333;
+  --text-1:#f5f5f7;--text-2:#a1a1a6;--text-3:#6e6e73;--text-4:#48484a;
+  --blue:#0a84ff;--green:#30d158;--red:#ff453a;--orange:#ff9f0a;--yellow:#ffd60a;--purple:#bf5af2;--teal:#64d2ff;
+  --font:'Outfit',-apple-system,sans-serif;--mono:'JetBrains Mono',monospace;
+  --r-md:12px;--r-sm:8px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg-0);color:var(--text-1);font-family:var(--font);-webkit-font-smoothing:antialiased;overflow:hidden}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#2a2a2a;border-radius:3px}
+.app{display:flex;height:100vh}
+
+/* Sidebar */
+.sidebar{width:68px;background:var(--bg-1);border-right:1px solid var(--border-1);display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:4px;z-index:10}
+.sidebar-logo{width:42px;height:42px;border-radius:14px;margin-bottom:20px;background:linear-gradient(135deg,#0a84ff,#64d2ff);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#000;box-shadow:0 4px 20px rgba(10,132,255,.3);cursor:pointer}
+.sb{width:42px;height:42px;border-radius:var(--r-md);border:none;background:transparent;color:var(--text-4);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;position:relative}
+.sb:hover{background:rgba(255,255,255,.04);color:var(--text-3)}.sb.active{background:rgba(10,132,255,.1);color:var(--blue)}
+.sb.active::after{content:'';position:absolute;left:-12px;width:3px;height:18px;background:var(--blue);border-radius:0 4px 4px 0}
+.sb svg{width:20px;height:20px}.sb-spacer{flex:1}
+
+/* Main */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+
+/* Topbar */
+.topbar{height:56px;background:rgba(0,0,0,.85);backdrop-filter:blur(24px);border-bottom:1px solid var(--border-1);display:flex;align-items:center;padding:0 24px;gap:16px;z-index:5}
+.topbar-title{font-size:17px;font-weight:700;letter-spacing:-.4px}
+.topbar-search{flex:1;max-width:340px;height:34px;background:var(--bg-4);border:1px solid var(--border-1);border-radius:var(--r-sm);padding:0 12px;color:var(--text-1);font-family:var(--font);font-size:13px;outline:none;transition:border .2s}
+.topbar-search::placeholder{color:var(--text-4)}.topbar-search:focus{border-color:var(--blue)}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.live-badge{display:flex;align-items:center;gap:6px;background:rgba(48,209,88,.08);border:1px solid rgba(48,209,88,.15);padding:5px 14px;border-radius:20px;font-size:11px;font-weight:600;color:var(--green);letter-spacing:.2px}
+.live-dot{width:6px;height:6px;background:var(--green);border-radius:50%;animation:pulse 2s ease infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(48,209,88,.4)}50%{box-shadow:0 0 0 6px rgba(48,209,88,0)}}
+.tb-btn{width:34px;height:34px;background:var(--bg-4);border:1px solid var(--border-1);border-radius:var(--r-sm);color:var(--text-3);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;position:relative}
+.tb-btn:hover{background:var(--bg-5);color:var(--text-2)}.tb-btn svg{width:16px;height:16px}
+.notif-dot{position:absolute;top:-3px;right:-3px;min-width:16px;height:16px;padding:0 4px;background:var(--red);border-radius:8px;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;color:#fff;border:2px solid var(--bg-0)}
+.avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#333,#555);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;cursor:pointer}
+
+/* Content */
+.content{flex:1;display:grid;grid-template-columns:1fr 400px;grid-template-rows:auto 1fr;overflow:hidden}
+
+/* KPI */
+.kpi-strip{grid-column:1/-1;background:var(--bg-0);padding:14px 24px;display:flex;gap:10px;overflow-x:auto;border-bottom:1px solid var(--border-1)}
+.kpi{flex:1;min-width:150px;background:var(--bg-3);border:1px solid var(--border-1);border-radius:var(--r-md);padding:14px 16px;cursor:default;transition:all .2s}
+.kpi:hover{border-color:var(--border-2);background:var(--bg-4)}
+.kpi-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.kpi-label{font-size:11px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.6px}
+.kpi-ic{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.kpi-ic svg{width:14px;height:14px}
+.kpi-val{font-size:26px;font-weight:800;letter-spacing:-1.2px;font-variant-numeric:tabular-nums}
+.kpi-sub{font-size:11px;font-weight:500;margin-top:4px;color:var(--text-3)}
+
+/* Map */
+.map-area{position:relative;overflow:hidden;background:var(--bg-0)}
+#map{width:100%;height:100%}
+.leaflet-tile-pane{filter:brightness(.55) invert(1) contrast(2.8) hue-rotate(200deg) saturate(.25) brightness(.72)}
+.leaflet-container{background:#000 !important;font-family:var(--font) !important}
+.leaflet-control-zoom{display:none !important}
+.leaflet-popup{display:none !important}
+
+.map-hud{position:absolute;top:14px;left:14px;z-index:1000;display:flex;gap:8px}
+.map-chip{background:rgba(0,0,0,.7);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.06);border-radius:20px;padding:6px 14px;font-size:11px;font-weight:600;color:var(--text-2);cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:6px;user-select:none}
+.map-chip:hover{background:rgba(20,20,20,.85)}.map-chip.active{border-color:rgba(10,132,255,.4);color:var(--blue)}
+.chip-dot{width:7px;height:7px;border-radius:50%}.chip-dot.m{background:var(--green)}.chip-dot.i{background:var(--orange)}.chip-dot.s{background:var(--red)}
+
+/* Selected HUD */
+.selected-hud{position:absolute;bottom:14px;left:14px;right:14px;z-index:1000;background:rgba(8,8,8,.88);backdrop-filter:blur(24px);border:1px solid var(--border-2);border-radius:16px;padding:16px 20px;display:none;animation:slideUp .3s ease}
+.selected-hud.show{display:block}
+@keyframes slideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.hud-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.hud-truck-id{font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px}
+.hud-vin{font-size:10px;color:var(--text-4);font-family:var(--mono);margin-left:8px}
+.hud-status{font-size:10px;font-weight:700;padding:3px 10px;border-radius:10px;text-transform:uppercase;letter-spacing:.5px}
+.hud-status.moving{background:rgba(48,209,88,.12);color:var(--green)}.hud-status.idle{background:rgba(255,159,10,.12);color:var(--orange)}.hud-status.stopped{background:rgba(255,69,58,.12);color:var(--red)}
+.hud-close{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.06);border:none;color:var(--text-3);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;transition:all .2s}
+.hud-close:hover{background:rgba(255,255,255,.1);color:var(--text-1)}
+.hud-vehicle-info{font-size:11px;color:var(--text-3);margin-bottom:10px;display:flex;gap:16px;flex-wrap:wrap}
+.hud-vehicle-info span{color:var(--text-2);font-weight:600}
+.hud-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.hud-stat-label{font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+.hud-stat-val{font-size:15px;font-weight:700;font-family:var(--mono);margin-top:2px}
+
+/* Truck Markers */
+.truck-icon{position:relative;width:56px;height:56px;cursor:pointer}
+.truck-icon-ring{position:absolute;inset:4px;border-radius:50%;opacity:.3;animation:ringP 2.5s ease infinite}
+.truck-icon-ring.moving{border:2px solid var(--green)}.truck-icon-ring.idle{border:2px solid var(--orange)}.truck-icon-ring.stopped{border:2px solid var(--red)}
+.truck-icon-ring2{position:absolute;inset:4px;border-radius:50%;opacity:.15;animation:ringP 2.5s ease .8s infinite}
+.truck-icon-ring2.moving{border:2px solid var(--green)}.truck-icon-ring2.idle{border:2px solid var(--orange)}
+@keyframes ringP{0%{transform:scale(1);opacity:.3}100%{transform:scale(2.4);opacity:0}}
+.truck-icon-body{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:transform .2s,box-shadow .2s}
+.truck-icon-body:hover{transform:translate(-50%,-50%) scale(1.12)}
+.truck-icon-body.moving{background:linear-gradient(135deg,#22c55e,#30d158,#34d399);box-shadow:0 2px 20px rgba(48,209,88,.4),0 0 0 2.5px rgba(48,209,88,.18),inset 0 1px 0 rgba(255,255,255,.2)}
+.truck-icon-body.idle{background:linear-gradient(135deg,#f59e0b,#ff9f0a,#fbbf24);box-shadow:0 2px 20px rgba(255,159,10,.4),0 0 0 2.5px rgba(255,159,10,.18),inset 0 1px 0 rgba(255,255,255,.2)}
+.truck-icon-body.stopped{background:linear-gradient(135deg,#ef4444,#ff453a,#f87171);box-shadow:0 2px 20px rgba(255,69,58,.4),0 0 0 2.5px rgba(255,69,58,.18),inset 0 1px 0 rgba(255,255,255,.2)}
+.truck-icon-body.selected{box-shadow:0 0 0 3px var(--blue),0 2px 24px rgba(10,132,255,.5) !important;transform:translate(-50%,-50%) scale(1.08)}
+.truck-icon-body svg{width:16px;height:16px}
+.truck-icon-body svg path,.truck-icon-body svg rect,.truck-icon-body svg circle,.truck-icon-body svg line{stroke:rgba(0,0,0,.8);fill:none;stroke-width:2.2}
+.truck-icon-arrow{position:absolute;top:0;left:50%;margin-left:-5px;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:9px solid var(--green);opacity:.7;transition:transform .6s ease}
+.truck-icon-arrow.idle,.truck-icon-arrow.stopped{display:none}
+.truck-icon-label{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:2px;background:rgba(0,0,0,.85);backdrop-filter:blur(8px);padding:2px 7px;border-radius:4px;font-size:8px;font-weight:700;font-family:var(--mono);color:var(--text-2);white-space:nowrap;letter-spacing:.3px;pointer-events:none;border:1px solid rgba(255,255,255,.06)}
+.truck-icon-driver{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:16px;background:rgba(0,0,0,.7);padding:1px 6px;border-radius:3px;font-size:7px;font-weight:600;color:var(--text-3);white-space:nowrap;pointer-events:none;letter-spacing:.2px}
+.truck-icon-speed{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:2px;background:rgba(0,0,0,.88);backdrop-filter:blur(8px);padding:2px 6px;border-radius:3px;font-size:9px;font-weight:600;font-family:var(--mono);color:var(--text-1);white-space:nowrap;pointer-events:none;border:1px solid rgba(255,255,255,.08);opacity:0;transition:opacity .2s}
+.truck-icon:hover .truck-icon-speed{opacity:1}
+.leaflet-marker-icon{transition:transform 1s linear !important}
+
+/* Right Panel */
+.right-panel{background:var(--bg-1);display:flex;flex-direction:column;overflow:hidden;border-left:1px solid var(--border-1)}
+.panel-tabs{display:flex;border-bottom:1px solid var(--border-1);background:var(--bg-2);padding:0 12px}
+.ptab{padding:13px 14px;font-size:12px;font-weight:600;color:var(--text-4);cursor:pointer;border:none;border-bottom:2px solid transparent;background:none;font-family:var(--font);transition:all .2s}
+.ptab:hover{color:var(--text-3)}.ptab.active{color:var(--text-1);border-bottom-color:var(--blue)}
+.panel-body{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+
+/* Panel truck header */
+.pth{background:linear-gradient(135deg,rgba(10,132,255,.08),rgba(100,210,255,.04));border:1px solid rgba(10,132,255,.15);border-radius:var(--r-md);padding:14px 16px;margin-bottom:4px}
+.pth-top{display:flex;align-items:center;gap:12px}
+.pth-icon{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.pth-icon.moving{background:rgba(48,209,88,.12);color:var(--green)}.pth-icon.idle{background:rgba(255,159,10,.12);color:var(--orange)}.pth-icon.stopped{background:rgba(255,69,58,.12);color:var(--red)}
+.pth-icon svg{width:20px;height:20px}
+.pth-info{flex:1}.pth-name{font-size:15px;font-weight:700}.pth-driver{font-size:12px;color:var(--text-3);margin-top:1px}
+.pth-status{font-size:10px;font-weight:700;padding:3px 10px;border-radius:10px;text-transform:uppercase;letter-spacing:.5px}
+.pth-status.moving{background:rgba(48,209,88,.12);color:var(--green)}.pth-status.idle{background:rgba(255,159,10,.12);color:var(--orange)}.pth-status.stopped{background:rgba(255,69,58,.12);color:var(--red)}
+.pth-vehicle{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.04);font-size:11px;color:var(--text-4)}
+.pth-vehicle span{color:var(--text-2);font-weight:600;font-family:var(--mono);font-size:10px}
+
+/* Section label */
+.sec-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--text-4);margin:8px 0 2px;padding-left:2px}
+
+/* Alert card */
+.alert-card{background:var(--bg-3);border:1px solid var(--border-1);border-radius:var(--r-md);padding:12px 14px;display:flex;gap:10px;cursor:pointer;transition:all .2s;animation:fadeIn .35s ease backwards}
+.alert-card:hover{background:var(--bg-4);border-color:var(--border-2)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.a-ic{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.a-ic svg{width:16px;height:16px}.a-ic.crit{background:rgba(255,69,58,.1);color:var(--red)}.a-ic.warn{background:rgba(255,159,10,.1);color:var(--orange)}.a-ic.info{background:rgba(10,132,255,.1);color:var(--blue)}
+.a-body{flex:1;min-width:0}.a-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:3px}
+.a-title{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a-time{font-size:10px;color:var(--text-4);font-family:var(--mono);flex-shrink:0;margin-left:8px}
+.a-desc{font-size:11px;color:var(--text-3);line-height:1.45}
+.a-tags{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.a-tag{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;padding:2px 7px;border-radius:4px;background:rgba(255,255,255,.04);color:var(--text-3)}
+.a-tag.crit{background:rgba(255,69,58,.1);color:var(--red)}.a-tag.warn{background:rgba(255,159,10,.1);color:var(--orange)}
+
+/* J1939 */
+.j-section{background:var(--bg-3);border:1px solid var(--border-1);border-radius:var(--r-md);overflow:hidden}
+.j-header{padding:10px 14px;font-size:10px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.8px;border-bottom:1px solid var(--border-1);display:flex;align-items:center;gap:8px;background:var(--bg-2)}
+.j-header svg{width:13px;height:13px}
+.j-row{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;border-bottom:1px solid rgba(255,255,255,.015);transition:background .15s}
+.j-row:last-child{border-bottom:none}.j-row:hover{background:rgba(255,255,255,.015)}
+.j-param{display:flex;align-items:center;gap:8px}.j-dot{width:5px;height:5px;border-radius:50%}
+.j-name{font-size:11px;color:var(--text-3)}.j-val{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--text-1)}
+
+/* Gauges */
+.gauge-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gauge-card{background:var(--bg-3);border:1px solid var(--border-1);border-radius:var(--r-md);padding:16px 12px;text-align:center}
+.g-label{font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:.5px;font-weight:600;margin-bottom:6px}
+.g-val{font-size:28px;font-weight:800;font-family:var(--mono);letter-spacing:-1px}.g-unit{font-size:11px;color:var(--text-4);font-weight:400;margin-left:2px}
+.g-bar{height:4px;background:var(--bg-5);border-radius:2px;margin-top:8px;overflow:hidden}.g-fill{height:100%;border-radius:2px;transition:width .8s ease}
+
+/* DTC */
+.dtc-tbl{width:100%;font-size:11px;border-collapse:collapse}
+.dtc-tbl th{text-align:left;padding:8px 10px;color:var(--text-4);font-weight:600;text-transform:uppercase;letter-spacing:.5px;font-size:9px;border-bottom:1px solid var(--border-1)}
+.dtc-tbl td{padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.02);color:var(--text-3)}
+.dtc-tbl tr:hover td{background:rgba(255,255,255,.015)}
+.dtc-code{font-family:var(--mono);font-weight:600;color:var(--red);font-size:11px}
+.sev{font-size:9px;font-weight:700;padding:2px 7px;border-radius:4px;text-transform:uppercase;letter-spacing:.3px}
+.sev.h{background:rgba(255,69,58,.1);color:var(--red)}.sev.m{background:rgba(255,159,10,.1);color:var(--orange)}.sev.l{background:rgba(255,214,10,.1);color:var(--yellow)}
+
+/* Fleet card */
+.v-card{background:var(--bg-3);border:1px solid var(--border-1);border-radius:var(--r-md);padding:12px 14px;cursor:pointer;transition:all .2s}
+.v-card:hover{background:var(--bg-4);border-color:var(--border-2)}.v-card.sel{border-color:var(--blue);background:rgba(10,132,255,.04)}
+.v-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.v-id{font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}.v-id svg{width:14px;height:14px}
+.v-st{font-size:9px;font-weight:700;padding:2px 8px;border-radius:8px;text-transform:uppercase;letter-spacing:.4px}
+.v-st.moving{background:rgba(48,209,88,.1);color:var(--green)}.v-st.idle{background:rgba(255,159,10,.1);color:var(--orange)}.v-st.stopped{background:rgba(255,69,58,.1);color:var(--red)}
+.v-vehicle{font-size:10px;color:var(--text-4);margin-bottom:6px}.v-vehicle span{color:var(--text-3);font-weight:500}
+.v-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.v-d{font-size:10px;color:var(--text-4)}.v-d span{color:var(--text-2);font-family:var(--mono);font-weight:500}
+
+/* No selection */
+.no-sel{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--text-4);gap:12px;padding:40px}
+.no-sel-icon{width:48px;height:48px;opacity:.3}.no-sel p{font-size:13px;text-align:center;line-height:1.5}
+
+</style>
+</head>
+<body>
+<div id="landing-view">
+<nav class="lp-nav">
+<a class="lp-nav-brand" href="#"><div class="lp-nav-logo">FP</div><span class="lp-nav-name">FleetPulse</span></a>
+<div class="lp-nav-links">
+<span class="lp-nav-link" onclick="scrollToId('lp-cap')">Platform</span>
+<span class="lp-nav-link" onclick="scrollToId('lp-met')">Results</span>
+<span class="lp-nav-link" onclick="scrollToId('lp-cta')">Contact</span>
+<a class="lp-nav-cta" href="#demo">View Demo</a>
+</div>
+</nav>
+
+<section class="lp-s lp-hero">
+<div class="lp-hero-c">
+<div class="lp-sl">Fleet Telematics Platform</div>
+<h1 class="lp-hero-t">Real-Time Fleet Intelligence</h1>
+<p class="lp-hero-ss">Visibility, safety, and performance &mdash; unified in one platform.</p>
+<div class="lp-hero-a">
+<a class="lp-bp" onclick="scrollToId('lp-cta')">Request Demo</a>
+<a class="lp-bs" href="#demo"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>View Live Dashboard</a>
+</div>
+</div>
+<div class="lp-prev" onclick="location.hash='demo'">
+<div class="lp-mock-top"><div class="lp-md r"></div><div class="lp-md y"></div><div class="lp-md g"></div><div class="lp-mock-url">fleetpulse.io/dashboard</div></div>
+<div class="lp-mock-b">
+<div class="lp-mock-sb"><div class="lp-mock-sbl"></div><div class="lp-mock-sbi a"></div><div class="lp-mock-sbi"></div><div class="lp-mock-sbi"></div><div class="lp-mock-sbi"></div></div>
+<div class="lp-mock-mn">
+<div class="lp-mock-kr"><div class="lp-mock-k"><div class="lp-mock-kl"></div><div class="lp-mock-kv" style="background:var(--green)"></div></div><div class="lp-mock-k"><div class="lp-mock-kl"></div><div class="lp-mock-kv" style="background:var(--red)"></div></div><div class="lp-mock-k"><div class="lp-mock-kl"></div><div class="lp-mock-kv" style="background:var(--blue)"></div></div><div class="lp-mock-k"><div class="lp-mock-kl"></div><div class="lp-mock-kv" style="background:var(--orange)"></div></div><div class="lp-mock-k"><div class="lp-mock-kl"></div><div class="lp-mock-kv" style="background:var(--teal)"></div></div></div>
+<div class="lp-mock-mp"><div class="lp-mock-mg"></div><div class="lp-mock-mk" style="top:28%;left:22%;background:var(--green);box-shadow:0 0 12px rgba(48,209,88,.5)"></div><div class="lp-mock-mk" style="top:52%;left:58%;background:var(--green);box-shadow:0 0 12px rgba(48,209,88,.5)"></div><div class="lp-mock-mk" style="top:38%;left:42%;background:var(--orange);box-shadow:0 0 12px rgba(255,159,10,.5)"></div><div class="lp-mock-mk" style="top:18%;left:68%;background:var(--green);box-shadow:0 0 12px rgba(48,209,88,.5)"></div><div class="lp-mock-mk" style="top:62%;left:32%;background:var(--red);box-shadow:0 0 12px rgba(255,69,58,.5)"></div><div class="lp-mock-mk" style="top:42%;left:78%;background:var(--green);box-shadow:0 0 12px rgba(48,209,88,.5)"></div><div class="lp-mock-mk" style="top:72%;left:52%;background:var(--green);box-shadow:0 0 12px rgba(48,209,88,.5)"></div></div>
+</div>
+<div class="lp-mock-pn"><div class="lp-mock-pt"><div class="lp-mock-ptb a"></div><div class="lp-mock-ptb"></div><div class="lp-mock-ptb"></div><div class="lp-mock-ptb"></div></div><div class="lp-mock-al"></div><div class="lp-mock-al"></div><div class="lp-mock-al"></div><div class="lp-mock-al"></div><div class="lp-mock-al"></div></div>
+</div>
+<div class="lp-pbadge"><span class="lp-gd"></span>Live Demo &mdash; Click to Launch</div>
+</div>
+</section>
+
+<section class="lp-s lp-bg1">
+<div class="lp-sl">The Challenge</div>
+<h2 class="lp-st">Operational Blind Spots<br>Cost Fleets Millions</h2>
+<p class="lp-ss">Fleet operators face preventable risk and inefficiency every day.</p>
+<div class="lp-g2">
+<div class="lp-card"><div class="lp-ci" style="background:rgba(255,159,10,.1)"><svg fill="none" stroke="var(--orange)" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div><h3>Excessive Idle Time</h3><p>Fuel waste and unnecessary engine wear from unmonitored idle periods across the fleet.</p></div>
+<div class="lp-card"><div class="lp-ci" style="background:rgba(255,69,58,.1)"><svg fill="none" stroke="var(--red)" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div><h3>Safety Violations</h3><p>Overspeeding and seatbelt non-compliance increase liability exposure and incident risk.</p></div>
+<div class="lp-card"><div class="lp-ci" style="background:rgba(10,132,255,.1)"><svg fill="none" stroke="var(--blue)" stroke-width="2" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div><h3>Delayed Incident Response</h3><p>Lack of real-time insight slows critical decision-making when seconds matter most.</p></div>
+<div class="lp-card"><div class="lp-ci" style="background:rgba(191,90,242,.1)"><svg fill="none" stroke="var(--purple)" stroke-width="2" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div><h3>Fragmented Data</h3><p>Disconnected systems prevent the actionable visibility required for operational control.</p></div>
+</div>
+</section>
+
+<section class="lp-s" id="lp-cap">
+<div class="lp-sl">Platform</div>
+<h2 class="lp-st">Platform Capabilities</h2>
+<p class="lp-ss">Purpose-built for fleet operators managing safety, compliance, and performance at scale.</p>
+<div class="lp-g3">
+<div class="lp-card sm"><div class="lp-ci" style="background:rgba(48,209,88,.1)"><svg fill="none" stroke="var(--green)" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg></div><h3>Live Tracking</h3><p>Real-time vehicle visibility with moving, idle, and stopped state classification.</p></div>
+<div class="lp-card sm"><div class="lp-ci" style="background:rgba(255,69,58,.1)"><svg fill="none" stroke="var(--red)" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg></div><h3>Smart Alerts</h3><p>Instant detection of overspeed, harsh braking, acceleration, and compliance violations.</p></div>
+<div class="lp-card sm"><div class="lp-ci" style="background:rgba(255,159,10,.1)"><svg fill="none" stroke="var(--orange)" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></div><h3>Fuel Optimization</h3><p>Monitor MPG trends and idle percentages to reduce fuel consumption and operating costs.</p></div>
+<div class="lp-card sm"><div class="lp-ci" style="background:rgba(10,132,255,.1)"><svg fill="none" stroke="var(--blue)" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg></div><h3>Driver Insights</h3><p>Behavior tracking including seatbelt compliance, throttle patterns, and braking events.</p></div>
+<div class="lp-card sm"><div class="lp-ci" style="background:rgba(100,210,255,.1)"><svg fill="none" stroke="var(--teal)" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div><h3>Fleet Health Metrics</h3><p>Operational KPIs, J1939 diagnostics, and fleet-wide activity monitoring in one view.</p></div>
+<div class="lp-card sm"><div class="lp-ci" style="background:rgba(191,90,242,.1)"><svg fill="none" stroke="var(--purple)" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></div><h3>Secure Telemetry</h3><p>Encrypted, real-time data streaming with scalable enterprise architecture.</p></div>
+</div>
+</section>
+
+<section class="lp-s" id="lp-met">
+<div class="lp-sl">Results</div>
+<h2 class="lp-st">Measurable Operational Impact</h2>
+<p class="lp-ss">Fleet operators report significant improvements across key metrics.</p>
+<div class="lp-g4">
+<div class="lp-card lp-mc"><div class="lp-mv" style="color:var(--green)">23%</div><div class="lp-ml">Reduction in idle time</div></div>
+<div class="lp-card lp-mc"><div class="lp-mv" style="color:var(--red)">41%</div><div class="lp-ml">Fewer safety violations</div></div>
+<div class="lp-card lp-mc"><div class="lp-mv" style="color:var(--orange)">$1.2M</div><div class="lp-ml">Annual fuel savings avg.</div></div>
+<div class="lp-card lp-mc"><div class="lp-mv" style="color:var(--blue)">&lt;3s</div><div class="lp-ml">Alert response latency</div></div>
+</div>
+</section>
+
+<section class="lp-s lp-bg1">
+<div style="text-align:center;margin-bottom:56px"><div class="lp-sl">Interface</div><h2 class="lp-st">Command Your Fleet<br>From One Interface</h2><p class="lp-ss" style="margin:0 auto">Every vehicle, every alert, every data point &mdash; in a single operational view.</p></div>
+<div class="lp-g4">
+<div class="lp-hf"><div class="lp-hfd" style="background:var(--green)"></div><span>Live vehicle state monitoring</span></div>
+<div class="lp-hf"><div class="lp-hfd" style="background:var(--red)"></div><span>Alert severity categorization</span></div>
+<div class="lp-hf"><div class="lp-hfd" style="background:var(--blue)"></div><span>J1939 diagnostic data</span></div>
+<div class="lp-hf"><div class="lp-hfd" style="background:var(--orange)"></div><span>Driver compliance tracking</span></div>
+</div>
+</section>
+
+<section class="lp-s lp-bg1" id="lp-cta" style="border-top:none">
+<div class="lp-cta-inner">
+<div class="lp-sl">Get Started</div>
+<h2 class="lp-st">See It In Action</h2>
+<p class="lp-ss">Request access to explore the full platform.</p>
+<div class="lp-form" id="lpForm">
+<div class="lp-fr"><div class="lp-fg"><label class="lp-fl">Name</label><input class="lp-fi" placeholder="Full name"></div><div class="lp-fg"><label class="lp-fl">Company</label><input class="lp-fi" placeholder="Company name"></div></div>
+<div class="lp-fr"><div class="lp-fg"><label class="lp-fl">Fleet Size</label><select class="lp-fs"><option value="" disabled selected>Select fleet size</option><option>1-10 vehicles</option><option>10-50 vehicles</option><option>50-200 vehicles</option><option>200+ vehicles</option></select></div><div class="lp-fg"><label class="lp-fl">Email</label><input class="lp-fi" type="email" placeholder="work@company.com"></div></div>
+<button class="lp-fb" onclick="document.getElementById('lpForm').style.display='none';document.getElementById('lpOk').style.display='block'">Request Access</button>
+</div>
+<div class="lp-ok" id="lpOk"><h3>Request Received</h3><p>We'll be in touch within 24 hours to schedule your platform walkthrough.</p></div>
+</div>
+</section>
+
+<footer class="lp-footer">
+<div class="lp-footer-inner">
+<div class="lp-footer-brand"><div class="lp-footer-logo">FP</div><span class="lp-footer-name">FleetPulse</span></div>
+<div class="lp-footer-lnks"><span class="lp-footer-lnk" onclick="scrollToId('lp-cap')">Platform</span><span class="lp-footer-lnk" onclick="scrollToId('lp-cta')">Contact</span><span class="lp-footer-lnk">contact@fleetpulse.io</span></div>
+<span class="lp-footer-copy">&copy; 2026 FleetPulse. All rights reserved.</span>
+</div>
+</footer>
+</div>
+<div id="demo-view" class="app">
+<div class="app">
+  <nav class="sidebar">
+    <div class="sidebar-logo" onclick="location.hash=''" title="Back to Home">FP</div>
+    <button class="sb active"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+    <button class="sb"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg></button>
+    <button class="sb"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="1" y="6" width="22" height="11" rx="2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg></button>
+    <button class="sb"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></button>
+    <button class="sb"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg></button>
+    <div class="sb-spacer"></div>
+    <button class="sb"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg></button>
+  </nav>
+  <div class="main">
+    <header class="topbar">
+      <span class="topbar-title">Fleet Dashboard</span>
+      <input class="topbar-search" placeholder="Search vehicle, driver, VIN…" id="searchInput"/>
+      <div class="topbar-right">
+        <div class="live-badge"><div class="live-dot"></div>Live Tracking</div>
+        <button class="tb-btn"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg><span class="notif-dot" id="notifCount">7</span></button>
+        <div class="avatar">JM</div>
+      </div>
+    </header>
+    <div class="content">
+      <div class="kpi-strip" id="kpiStrip"></div>
+      <div class="map-area">
+        <div class="map-hud">
+          <div class="map-chip active" data-filter="all"><span class="chip-dot m"></span>All</div>
+          <div class="map-chip" data-filter="moving"><span class="chip-dot m"></span>Moving</div>
+          <div class="map-chip" data-filter="idle"><span class="chip-dot i"></span>Idle</div>
+          <div class="map-chip" data-filter="stopped"><span class="chip-dot s"></span>Stopped</div>
+        </div>
+        <div id="map"></div>
+        <div class="selected-hud" id="selectedHud">
+          <div class="hud-top">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <span class="hud-truck-id" id="hudId"></span>
+              <span class="hud-status" id="hudSt"></span>
+              <span class="hud-vin" id="hudVin"></span>
+            </div>
+            <button class="hud-close" onclick="deselectTruck()">&times;</button>
+          </div>
+          <div class="hud-vehicle-info" id="hudVehicle"></div>
+          <div class="hud-grid" id="hudGrid"></div>
+        </div>
+      </div>
+      <div class="right-panel">
+        <div class="panel-tabs">
+          <button class="ptab active" data-tab="alerts">Alerts</button>
+          <button class="ptab" data-tab="j1939">J1939</button>
+          <button class="ptab" data-tab="dtc">DTCs</button>
+          <button class="ptab" data-tab="fleet">Fleet</button>
+        </div>
+        <div class="panel-body" id="panelBody"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+</div>
+<script>
+
+let dashboardInitialized = false;
+function scrollToId(id){document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'})}
+function route(){
+  const h=location.hash;
+  const lv=document.getElementById('landing-view');
+  const dv=document.getElementById('demo-view');
+  if(h==='#demo'){
+    lv.classList.remove('active');dv.classList.add('active');
+    document.body.style.overflow='hidden';
+    if(!dashboardInitialized){initDashboard();dashboardInitialized=true}
+    else{setTimeout(function(){if(window._map)window._map.invalidateSize()},100)}
+  } else {
+    dv.classList.remove('active');lv.classList.add('active');
+    document.body.style.overflow='auto';
+  }
+}
+window.addEventListener('hashchange',route);
+route();
+
+// ══════════════════════════════════════════════════
+//  TRUCK DATA — with VIN, Make, Model, Year
+// ══════════════════════════════════════════════════
+const TRUCKS = [
+  { id:'TRK-1847', vin:'1FUJGBDV7CLBP8374', make:'Freightliner', model:'Cascadia', year:2023,
+    lat:35.199, lng:-101.845, speed:64, driver:'Marcus Rodriguez', status:'moving', heading:'W on I-40', rpm:1847, fuel:72,
+    engine:{load:72,coolant:198,oil:48,boost:22.4,fuelRate:8.2,intake:124},
+    trans:{gear:'10th',oilTemp:185,outputShaft:1240,retarder:'Off'},
+    behavior:{seatbelt:true,cruise:'Active — 65 mph',throttle:42,brakePsi:0},
+    dtcs:[{code:'SPN 190 / FMI 0',desc:'Engine Speed — Data valid above normal',sev:'m'}],
+    alerts:[{type:'crit',icon:'speed',title:'Overspeed Detected',desc:'78 mph in 65 mph zone on I-40 W near Amarillo, TX',time:'2m ago',tag:'Critical'}]
+  },
+  { id:'TRK-2291', vin:'3AKJHHDR5NSMP2847', make:'Peterbilt', model:'579', year:2022,
+    lat:32.735, lng:-97.108, speed:45, driver:'Tyrone Williams', status:'moving', heading:'N on I-35W', rpm:1520, fuel:58,
+    engine:{load:55,coolant:192,oil:52,boost:18.1,fuelRate:6.4,intake:118},
+    trans:{gear:'8th',oilTemp:178,outputShaft:980,retarder:'Off'},
+    behavior:{seatbelt:false,cruise:'Off',throttle:38,brakePsi:0},
+    dtcs:[],
+    alerts:[{type:'crit',icon:'belt',title:'No Seatbelt',desc:'Driver seatbelt unbuckled while in motion at 45 mph',time:'5m ago',tag:'Critical'}]
+  },
+  { id:'TRK-0934', vin:'1XKYDP9X1MJ468203', make:'Kenworth', model:'T680', year:2024,
+    lat:33.913, lng:-98.493, speed:58, driver:'Richard Chen', status:'moving', heading:'S on US-287', rpm:1680, fuel:41,
+    engine:{load:65,coolant:195,oil:46,boost:20.8,fuelRate:7.5,intake:121},
+    trans:{gear:'9th',oilTemp:182,outputShaft:1120,retarder:'Off'},
+    behavior:{seatbelt:true,cruise:'Active — 60 mph',throttle:35,brakePsi:0},
+    dtcs:[{code:'SPN 171 / FMI 4',desc:'Ambient Air Temp — Voltage below normal',sev:'l'}],
+    alerts:[{type:'warn',icon:'brake',title:'Harsh Braking',desc:'Deceleration -0.45g on US-287 near Wichita Falls',time:'8m ago',tag:'Warning'}]
+  },
+  { id:'TRK-1102', vin:'2HSCESBR4SC082746', make:'International', model:'LT', year:2023,
+    lat:33.448, lng:-97.396, speed:71, driver:'Jay Patel', status:'moving', heading:'N on I-35', rpm:1920, fuel:65,
+    engine:{load:78,coolant:201,oil:44,boost:24.1,fuelRate:9.0,intake:128},
+    trans:{gear:'10th',oilTemp:190,outputShaft:1310,retarder:'Off'},
+    behavior:{seatbelt:true,cruise:'Off',throttle:58,brakePsi:0},
+    dtcs:[],
+    alerts:[{type:'warn',icon:'accel',title:'Harsh Acceleration',desc:'+0.38g exiting rest stop on I-35',time:'12m ago',tag:'Warning'}]
+  },
+  { id:'TRK-3350', vin:'1FUJGLD57ELFL9201', make:'Freightliner', model:'Cascadia', year:2021,
+    lat:35.468, lng:-97.516, speed:0, driver:'Kim Nguyen', status:'idle', heading:'Distribution Ctr, OKC', rpm:650, fuel:89,
+    engine:{load:12,coolant:172,oil:55,boost:0,fuelRate:1.2,intake:98},
+    trans:{gear:'N',oilTemp:145,outputShaft:0,retarder:'Off'},
+    behavior:{seatbelt:true,cruise:'Off',throttle:0,brakePsi:0},
+    dtcs:[],
+    alerts:[{type:'info',icon:'idle',title:'Excessive Idle',desc:'Idling 47 min at distribution center, OKC',time:'18m ago',tag:'Info'}]
+  },
+  { id:'TRK-0571', vin:'3BKYHD8X7SF419385', make:'Peterbilt', model:'389', year:2020,
+    lat:36.154, lng:-95.993, speed:0, driver:'Devon Brooks', status:'stopped', heading:'Service Bay, Tulsa', rpm:0, fuel:33,
+    engine:{load:0,coolant:120,oil:0,boost:0,fuelRate:0,intake:85},
+    trans:{gear:'P',oilTemp:110,outputShaft:0,retarder:'Off'},
+    behavior:{seatbelt:false,cruise:'Off',throttle:0,brakePsi:0},
+    dtcs:[
+      {code:'SPN 102 / FMI 2',desc:'Boost Pressure — Data erratic',sev:'h'},
+      {code:'SPN 520322 / FMI 7',desc:'AFT DEF Quality — Not responding',sev:'h'},
+      {code:'SPN 3226 / FMI 2',desc:'AFT 1 DEF Tank Level — Data erratic',sev:'m'},
+    ],
+    alerts:[{type:'crit',icon:'dtc',title:'DTC Fault Active',desc:'SPN 102 / FMI 2: Boost Pressure out of range',time:'22m ago',tag:'Critical'}]
+  },
+  { id:'TRK-2105', vin:'1XKAD49X5LJ482957', make:'Kenworth', model:'W990', year:2024,
+    lat:37.687, lng:-97.336, speed:72, driver:'Andre Johnson', status:'moving', heading:'E on I-44', rpm:1790, fuel:54,
+    engine:{load:74,coolant:199,oil:47,boost:23.0,fuelRate:8.8,intake:126},
+    trans:{gear:'10th',oilTemp:187,outputShaft:1280,retarder:'Off'},
+    behavior:{seatbelt:true,cruise:'Active — 70 mph',throttle:44,brakePsi:0},
+    dtcs:[{code:'SPN 84 / FMI 14',desc:'Wheel Speed — Special instruction',sev:'l'}],
+    alerts:[{type:'warn',icon:'speed',title:'Overspeed',desc:'72 mph in 60 mph construction zone on I-44',time:'31m ago',tag:'Warning'}]
+  },
+  { id:'TRK-4410', vin:'4V4NC9EH6NN238471', make:'Volvo', model:'VNL 860', year:2023,
+    lat:34.746, lng:-96.633, speed:62, driver:'Sofia Martinez', status:'moving', heading:'E on I-40', rpm:1650, fuel:77,
+    engine:{load:60,coolant:193,oil:50,boost:19.5,fuelRate:7.1,intake:119},
+    trans:{gear:'10th',oilTemp:180,outputShaft:1100,retarder:'Off'},
+    behavior:{seatbelt:true,cruise:'Active — 62 mph',throttle:30,brakePsi:0},
+    dtcs:[], alerts:[]
+  },
+  { id:'TRK-0088', vin:'1HTMKAAN3MH597620', make:'Mack', model:'Anthem', year:2022,
+    lat:36.727, lng:-100.518, speed:55, driver:'Brian Thompson', status:'moving', heading:'W on US-56', rpm:1480, fuel:48,
+    engine:{load:58,coolant:190,oil:51,boost:17.8,fuelRate:6.8,intake:115},
+    trans:{gear:'9th',oilTemp:176,outputShaft:1020,retarder:'Off'},
+    behavior:{seatbelt:true,cruise:'Active — 55 mph',throttle:28,brakePsi:0},
+    dtcs:[], alerts:[]
+  },
+  { id:'TRK-5522', vin:'3AKJGLDR9LSLN4873', make:'Peterbilt', model:'567', year:2021,
+    lat:34.174, lng:-99.786, speed:0, driver:'Luis Garcia', status:'idle', heading:'Rest Area, US-287', rpm:700, fuel:61,
+    engine:{load:10,coolant:168,oil:54,boost:0,fuelRate:1.1,intake:95},
+    trans:{gear:'N',oilTemp:140,outputShaft:0,retarder:'Off'},
+    behavior:{seatbelt:false,cruise:'Off',throttle:0,brakePsi:0},
+    dtcs:[],
+    alerts:[{type:'info',icon:'idle',title:'Idle Alert',desc:'Idling 22 min at rest area on US-287',time:'5m ago',tag:'Info'}]
+  },
+  { id:'TRK-7731', vin:'1FUJHHCK0ELFL8294', make:'Freightliner', model:'Cascadia', year:2022,
+    lat:35.764, lng:-96.161, speed:67, driver:'Chris Wilson', status:'moving', heading:'W on Turner Tpk', rpm:1810, fuel:39,
+    engine:{load:70,coolant:197,oil:45,boost:21.5,fuelRate:8.0,intake:123},
+    trans:{gear:'10th',oilTemp:184,outputShaft:1200,retarder:'Off'},
+    behavior:{seatbelt:true,cruise:'Active — 65 mph',throttle:40,brakePsi:0},
+    dtcs:[{code:'SPN 110 / FMI 16',desc:'Coolant Temp — High severity',sev:'h'}],
+    alerts:[{type:'crit',icon:'dtc',title:'High Coolant Temp',desc:'Coolant 197°F approaching critical threshold',time:'14m ago',tag:'Critical'}]
+  },
+  { id:'TRK-1234', vin:'4V4NC9TH1EN184752', make:'Volvo', model:'VNR 640', year:2023,
+    lat:33.194, lng:-97.141, speed:59, driver:'Michael Davis', status:'moving', heading:'S on I-35', rpm:1590, fuel:82,
+    engine:{load:56,coolant:191,oil:49,boost:18.5,fuelRate:6.9,intake:117},
+    trans:{gear:'9th',oilTemp:179,outputShaft:1060,retarder:'Off'},
+    behavior:{seatbelt:true,cruise:'Active — 60 mph',throttle:32,brakePsi:0},
+    dtcs:[], alerts:[]
+  },
+  { id:'TRK-9901', vin:'2HSFHAZR5SC741038', make:'International', model:'LoneStar', year:2021,
+    lat:36.397, lng:-99.398, speed:63, driver:'Eric Brown', status:'moving', heading:'W on I-40', rpm:1720, fuel:45,
+    engine:{load:66,coolant:194,oil:47,boost:20.2,fuelRate:7.6,intake:120},
+    trans:{gear:'10th',oilTemp:183,outputShaft:1150,retarder:'Off'},
+    behavior:{seatbelt:true,cruise:'Active — 63 mph',throttle:36,brakePsi:0},
+    dtcs:[], alerts:[]
+  },
+  { id:'TRK-8844', vin:'1XKYD49X8NJ592034', make:'Kenworth', model:'T880', year:2022,
+    lat:35.567, lng:-94.762, speed:0, driver:'Henry Lee', status:'idle', heading:'Truck Stop, I-40', rpm:680, fuel:70,
+    engine:{load:8,coolant:165,oil:53,boost:0,fuelRate:1.0,intake:92},
+    trans:{gear:'N',oilTemp:138,outputShaft:0,retarder:'Off'},
+    behavior:{seatbelt:false,cruise:'Off',throttle:0,brakePsi:0},
+    dtcs:[],
+    alerts:[{type:'info',icon:'idle',title:'Idle Alert',desc:'Idling 35 min at truck stop on I-40',time:'10m ago',tag:'Info'}]
+  },
+  { id:'TRK-6677', vin:'1HTMHAAN7MH204859', make:'Mack', model:'Pinnacle', year:2020,
+    lat:34.623, lng:-98.415, speed:54, driver:'Frank Jackson', status:'moving', heading:'N on I-44', rpm:1440, fuel:56,
+    engine:{load:52,coolant:189,oil:50,boost:16.9,fuelRate:6.5,intake:114},
+    trans:{gear:'8th',oilTemp:175,outputShaft:960,retarder:'Off'},
+    behavior:{seatbelt:true,cruise:'Active — 55 mph',throttle:26,brakePsi:0},
+    dtcs:[], alerts:[]
+  },
+];
+
+// ══════════════════════════════════════════════════
+//  ROUTES — waypoints each moving truck follows
+// ══════════════════════════════════════════════════
+const ROUTES = {
+  'TRK-1847':[[35.199,-101.845],[35.196,-102.1],[35.19,-102.4],[35.185,-102.7],[35.183,-103.0],[35.185,-102.7],[35.19,-102.4],[35.196,-102.1],[35.199,-101.845]],
+  'TRK-2291':[[32.735,-97.108],[32.81,-97.12],[32.90,-97.14],[32.99,-97.16],[33.08,-97.15],[32.99,-97.16],[32.90,-97.14],[32.81,-97.12],[32.735,-97.108]],
+  'TRK-0934':[[33.913,-98.493],[33.82,-98.50],[33.72,-98.53],[33.62,-98.56],[33.72,-98.53],[33.82,-98.50],[33.913,-98.493]],
+  'TRK-1102':[[33.448,-97.396],[33.56,-97.38],[33.68,-97.35],[33.80,-97.32],[33.92,-97.30],[33.80,-97.32],[33.68,-97.35],[33.56,-97.38],[33.448,-97.396]],
+  'TRK-2105':[[37.687,-97.336],[37.70,-97.15],[37.72,-96.95],[37.73,-96.75],[37.72,-96.95],[37.70,-97.15],[37.687,-97.336]],
+  'TRK-4410':[[34.746,-96.633],[34.80,-96.42],[34.87,-96.20],[34.93,-95.98],[34.87,-96.20],[34.80,-96.42],[34.746,-96.633]],
+  'TRK-0088':[[36.727,-100.518],[36.74,-100.75],[36.75,-101.0],[36.77,-101.25],[36.75,-101.0],[36.74,-100.75],[36.727,-100.518]],
+  'TRK-7731':[[35.764,-96.161],[35.72,-96.38],[35.67,-96.60],[35.62,-96.82],[35.57,-97.04],[35.62,-96.82],[35.67,-96.60],[35.72,-96.38],[35.764,-96.161]],
+  'TRK-1234':[[33.194,-97.141],[33.10,-97.15],[33.00,-97.17],[32.90,-97.19],[33.00,-97.17],[33.10,-97.15],[33.194,-97.141]],
+  'TRK-9901':[[36.397,-99.398],[36.38,-99.62],[36.36,-99.85],[36.34,-100.10],[36.36,-99.85],[36.38,-99.62],[36.397,-99.398]],
+  'TRK-6677':[[34.623,-98.415],[34.73,-98.38],[34.84,-98.34],[34.95,-98.29],[35.06,-98.24],[34.95,-98.29],[34.84,-98.34],[34.73,-98.38],[34.623,-98.415]],
+};
+
+// ══════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════
+let selectedTruckId = null;
+let activeTab = 'alerts';
+let activeFilter = 'all';
+let markers = {};
+const routeState = {};
+TRUCKS.forEach(t => { if(ROUTES[t.id]) routeState[t.id]={idx:0,prog:0,bearing:0}; });
+
+// ══════════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════════
+const ALERT_ICONS = {
+  speed:`<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>`,
+  belt:`<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>`,
+  brake:`<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+  accel:`<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>`,
+  idle:`<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>`,
+  dtc:`<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>`,
+};
+const TRUCK_SVG=`<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18h1M18 18h1"/><path d="M3 10h1l2-6h8l2 6h5l1 4v2h-1"/><circle cx="7.5" cy="18" r="1.5"/><circle cx="16.5" cy="18" r="1.5"/><path d="M9.5 18h5"/><path d="M3 14h18"/></svg>`;
+
+function lerp(a,b,t){return a+(b-a)*t}
+function getBearing(lat1,lng1,lat2,lng2){
+  const dL=(lng2-lng1)*Math.PI/180;
+  const y=Math.sin(dL)*Math.cos(lat2*Math.PI/180);
+  const x=Math.cos(lat1*Math.PI/180)*Math.sin(lat2*Math.PI/180)-Math.sin(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.cos(dL);
+  return((Math.atan2(y,x)*180/Math.PI)+360)%360;
+}
+function shortName(n){const p=n.split(' ');return p.length>1?p[0][0]+'. '+p[p.length-1]:n;}
+
+// ══════════════════════════════════════════════════
+//  KPIs
+// ══════════════════════════════════════════════════
+function renderKpis(){
+  const mv=TRUCKS.filter(t=>t.status==='moving').length, tot=TRUCKS.length;
+  const al=TRUCKS.reduce((s,t)=>s+t.alerts.length,0);
+  const avg=Math.round(TRUCKS.filter(t=>t.status==='moving').reduce((s,t)=>s+t.speed,0)/mv);
+  const idle=((TRUCKS.filter(t=>t.status==='idle').length/tot)*100).toFixed(1);
+  const fuel=(TRUCKS.reduce((s,t)=>s+t.fuel,0)/tot).toFixed(0);
+  const belt=Math.round((TRUCKS.filter(t=>t.behavior.seatbelt).length/tot)*100);
+  const data=[
+    {l:'Active',v:mv,s:`of ${tot} trucks`,c:'var(--green)',bg:'rgba(48,209,88,.1)',ic:`<svg fill="none" stroke="var(--green)" stroke-width="2" viewBox="0 0 24 24"><rect x="1" y="6" width="22" height="11" rx="2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>`},
+    {l:'Alerts',v:al,s:'active alerts',c:'var(--red)',bg:'rgba(255,69,58,.1)',ic:`<svg fill="none" stroke="var(--red)" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`},
+    {l:'Avg Speed',v:`${avg}`,s:'mph average',c:'var(--blue)',bg:'rgba(10,132,255,.1)',ic:`<svg fill="none" stroke="var(--blue)" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`},
+    {l:'Idle',v:`${idle}%`,s:'of fleet idle',c:'var(--orange)',bg:'rgba(255,159,10,.1)',ic:`<svg fill="none" stroke="var(--orange)" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>`},
+    {l:'Fuel',v:`${fuel}%`,s:'avg fuel level',c:'var(--teal)',bg:'rgba(100,210,255,.1)',ic:`<svg fill="none" stroke="var(--teal)" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>`},
+    {l:'Seatbelt',v:`${belt}%`,s:'compliance',c:'var(--purple)',bg:'rgba(191,90,242,.1)',ic:`<svg fill="none" stroke="var(--purple)" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>`},
+  ];
+  document.getElementById('kpiStrip').innerHTML=data.map(k=>`<div class="kpi"><div class="kpi-top"><span class="kpi-label">${k.l}</span><div class="kpi-ic" style="background:${k.bg}">${k.ic}</div></div><div class="kpi-val" style="color:${k.c}">${k.v}</div><div class="kpi-sub">${k.s}</div></div>`).join('');
+}
+
+// ══════════════════════════════════════════════════
+//  MAP + MARKERS
+// ══════════════════════════════════════════════════
+const map=L.map('map',{center:[35.2,-98.5],zoom:6,zoomControl:false,attributionControl:false});
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18}).addTo(map);
+
+function createIcon(t,sel){
+  const s=t.status, b=routeState[t.id]?routeState[t.id].bearing:0;
+  return L.divIcon({
+    className:'truck-icon',
+    html:`
+      ${s==='moving'?`<div class="truck-icon-ring ${s}"></div><div class="truck-icon-ring2 ${s}"></div>`:s==='idle'?`<div class="truck-icon-ring ${s}"></div>`:''}
+      ${s==='moving'?`<div class="truck-icon-arrow" style="transform:translate(-50%,-100%) rotate(${b}deg)"></div>`:''}
+      <div class="truck-icon-body ${s} ${sel?'selected':''}">${TRUCK_SVG}</div>
+      <div class="truck-icon-speed">${t.speed} mph</div>
+      <div class="truck-icon-label">${t.id.replace('TRK-','')}</div>
+      <div class="truck-icon-driver">${shortName(t.driver)}</div>
+    `,
+    iconSize:[56,56], iconAnchor:[28,28]
+  });
+}
+
+function addMarkers(){
+  TRUCKS.forEach(t=>{
+    const m=L.marker([t.lat,t.lng],{icon:createIcon(t,false)}).addTo(map);
+    m.on('click',()=>selectTruck(t.id));
+    markers[t.id]=m;
+  });
+}
+
+function updateMarkerIcons(){
+  TRUCKS.forEach(t=>{
+    if(markers[t.id]) markers[t.id].setIcon(createIcon(t,t.id===selectedTruckId));
+  });
+}
+
+function filterMarkers(f){
+  activeFilter=f;
+  TRUCKS.forEach(t=>{const m=markers[t.id];if(!m)return;if(f==='all'||t.status===f){if(!map.hasLayer(m))map.addLayer(m)}else{if(map.hasLayer(m))map.removeLayer(m)}});
+  document.querySelectorAll('.map-chip').forEach(c=>c.classList.toggle('active',c.dataset.filter===f));
+}
+
+// ══════════════════════════════════════════════════
+//  SELECTION
+// ══════════════════════════════════════════════════
+function selectTruck(id){
+  selectedTruckId=id;
+  updateMarkerIcons();
+  updateHud();
+  renderPanel();
+  const t=TRUCKS.find(x=>x.id===id);
+  if(t) map.flyTo([t.lat,t.lng],8,{duration:.8});
+}
+function deselectTruck(){
+  selectedTruckId=null;
+  updateMarkerIcons();
+  document.getElementById('selectedHud').classList.remove('show');
+  renderPanel();
+}
+function updateHud(){
+  const t=TRUCKS.find(x=>x.id===selectedTruckId);
+  if(!t){document.getElementById('selectedHud').classList.remove('show');return}
+  document.getElementById('selectedHud').classList.add('show');
+  document.getElementById('hudId').textContent=t.id;
+  document.getElementById('hudVin').textContent=t.vin;
+  const hs=document.getElementById('hudSt');hs.textContent=t.status;hs.className='hud-status '+t.status;
+  document.getElementById('hudVehicle').innerHTML=`
+    <div>Make: <span>${t.make}</span></div>
+    <div>Model: <span>${t.model}</span></div>
+    <div>Year: <span>${t.year}</span></div>
+    <div>Driver: <span>${t.driver}</span></div>
+  `;
+  document.getElementById('hudGrid').innerHTML=[
+    {l:'Speed',v:`${t.speed} mph`},{l:'RPM',v:t.rpm},{l:'Fuel',v:`${t.fuel}%`},
+    {l:'Engine Load',v:`${t.engine.load}%`},{l:'Coolant',v:`${t.engine.coolant}°F`},{l:'Heading',v:t.heading},
+    {l:'Gear',v:t.trans.gear},{l:'Seatbelt',v:t.behavior.seatbelt?'<span style="color:var(--green)">On</span>':'<span style="color:var(--red)">Off</span>'}
+  ].map(i=>`<div><div class="hud-stat-label">${i.l}</div><div class="hud-stat-val">${i.v}</div></div>`).join('');
+}
+
+// ══════════════════════════════════════════════════
+//  PANEL RENDERS
+// ══════════════════════════════════════════════════
+function getTruck(){return TRUCKS.find(t=>t.id===selectedTruckId)}
+function noSel(msg){return `<div class="no-sel"><svg class="no-sel-icon" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg><p>${msg}</p></div>`}
+function pthHTML(t){
+  return `<div class="pth"><div class="pth-top">
+    <div class="pth-icon ${t.status}"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="1" y="6" width="22" height="11" rx="2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg></div>
+    <div class="pth-info"><div class="pth-name">${t.id}</div><div class="pth-driver">${t.driver} · ${t.heading}</div></div>
+    <span class="pth-status ${t.status}">${t.status}</span>
+  </div>
+  <div class="pth-vehicle">
+    <div>Make: <span>${t.make}</span></div><div>Model: <span>${t.model}</span></div>
+    <div>Year: <span>${t.year}</span></div><div>VIN: <span>${t.vin}</span></div>
+  </div></div>`;
+}
+function jRow(n,v,c){return `<div class="j-row"><div class="j-param"><div class="j-dot" style="background:${c}"></div><span class="j-name">${n}</span></div><span class="j-val">${v}</span></div>`}
+
+function renderAlerts(){
+  const b=document.getElementById('panelBody'),t=getTruck();
+  if(!t){
+    const all=TRUCKS.flatMap(tr=>tr.alerts.map(a=>({...a,truckId:tr.id,driver:tr.driver})));
+    if(!all.length){b.innerHTML=noSel('No active alerts');return}
+    b.innerHTML=`<div class="sec-label">All Fleet Alerts (${all.length})</div>`+all.map((a,i)=>`<div class="alert-card" style="animation-delay:${i*.04}s" onclick="selectTruck('${a.truckId}')">
+      <div class="a-ic ${a.type}">${ALERT_ICONS[a.icon]||ALERT_ICONS.speed}</div>
+      <div class="a-body"><div class="a-top"><span class="a-title">${a.title}</span><span class="a-time">${a.time}</span></div>
+      <div class="a-desc">${a.truckId} — ${a.desc}</div>
+      <div class="a-tags"><span class="a-tag ${a.type}">${a.tag}</span><span class="a-tag">${a.driver}</span></div></div>
+    </div>`).join('');
+    return;
+  }
+  let h=pthHTML(t);
+  if(!t.alerts.length){h+=noSel('No alerts for this vehicle');b.innerHTML=h;return}
+  h+=`<div class="sec-label">Alerts (${t.alerts.length})</div>`+t.alerts.map((a,i)=>`<div class="alert-card" style="animation-delay:${i*.04}s">
+    <div class="a-ic ${a.type}">${ALERT_ICONS[a.icon]||ALERT_ICONS.speed}</div>
+    <div class="a-body"><div class="a-top"><span class="a-title">${a.title}</span><span class="a-time">${a.time}</span></div>
+    <div class="a-desc">${a.desc}</div>
+    <div class="a-tags"><span class="a-tag ${a.type}">${a.tag}</span><span class="a-tag">${t.driver}</span></div></div>
+  </div>`).join('');
+  b.innerHTML=h;
+}
+
+function renderJ1939(){
+  const b=document.getElementById('panelBody'),t=getTruck();
+  if(!t){b.innerHTML=noSel('Select a vehicle to view J1939 data');return}
+  const e=t.engine,tr=t.trans,bh=t.behavior;
+  b.innerHTML=pthHTML(t)+`
+    <div class="gauge-row">
+      <div class="gauge-card"><div class="g-label">Speed</div><div class="g-val" style="color:var(--green)">${t.speed}<span class="g-unit">mph</span></div><div class="g-bar"><div class="g-fill" style="width:${Math.min(t.speed/80*100,100)}%;background:var(--green)"></div></div></div>
+      <div class="gauge-card"><div class="g-label">RPM</div><div class="g-val" style="color:var(--blue)">${t.rpm}<span class="g-unit">rpm</span></div><div class="g-bar"><div class="g-fill" style="width:${Math.min(t.rpm/2500*100,100)}%;background:var(--blue)"></div></div></div>
+    </div>
+    <div class="j-section"><div class="j-header"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Engine</div>
+      ${jRow('Engine Load',e.load+'%','var(--blue)')}${jRow('Coolant Temp',e.coolant+'°F','var(--orange)')}
+      ${jRow('Oil Pressure',e.oil+' psi','var(--red)')}${jRow('Boost Pressure',e.boost+' psi','var(--green)')}
+      ${jRow('Fuel Rate',e.fuelRate+' gal/hr','var(--teal)')}${jRow('Intake Temp',e.intake+'°F','var(--purple)')}
+    </div>
+    <div class="j-section"><div class="j-header"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="1" y="6" width="22" height="11" rx="2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>Transmission</div>
+      ${jRow('Gear',tr.gear,'var(--yellow)')}${jRow('Trans Oil',tr.oilTemp+'°F','var(--blue)')}
+      ${jRow('Output Shaft',tr.outputShaft+' rpm','var(--orange)')}${jRow('Retarder',tr.retarder,'var(--green)')}
+    </div>
+    <div class="j-section"><div class="j-header"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>Driver Behavior</div>
+      ${jRow('Seatbelt',bh.seatbelt?'<span style="color:var(--green)">Buckled</span>':'<span style="color:var(--red)">Unbuckled</span>',bh.seatbelt?'var(--green)':'var(--red)')}
+      ${jRow('Cruise',bh.cruise,'var(--blue)')}${jRow('Throttle',bh.throttle+'%','var(--orange)')}${jRow('Brake Psi',bh.brakePsi+' psi','var(--red)')}
+    </div>`;
+}
+
+function renderDtc(){
+  const b=document.getElementById('panelBody'),t=getTruck();
+  if(!t){
+    const all=TRUCKS.flatMap(tr=>tr.dtcs.map(d=>({...d,truckId:tr.id})));
+    if(!all.length){b.innerHTML=noSel('No active DTCs');return}
+    b.innerHTML=`<div class="sec-label">Fleet DTCs (${all.length})</div>
+      <div class="gauge-row">
+        <div class="gauge-card"><div class="g-val" style="color:var(--red);font-size:32px">${all.filter(d=>d.sev==='h').length}</div><div class="g-label">High</div></div>
+        <div class="gauge-card"><div class="g-val" style="color:var(--orange);font-size:32px">${all.filter(d=>d.sev==='m').length}</div><div class="g-label">Medium</div></div>
+      </div>
+      <div class="j-section"><table class="dtc-tbl"><thead><tr><th>Vehicle</th><th>Code</th><th>Description</th><th>Sev</th></tr></thead><tbody>
+      ${all.map(d=>`<tr onclick="selectTruck('${d.truckId}')" style="cursor:pointer"><td style="color:var(--text-1);font-weight:600">${d.truckId}</td><td class="dtc-code">${d.code}</td><td>${d.desc}</td><td><span class="sev ${d.sev}">${d.sev==='h'?'High':d.sev==='m'?'Med':'Low'}</span></td></tr>`).join('')}
+      </tbody></table></div>`;
+    return;
+  }
+  let h=pthHTML(t);
+  if(!t.dtcs.length){h+=noSel('No DTCs for this vehicle');b.innerHTML=h;return}
+  h+=`<div class="sec-label">DTCs (${t.dtcs.length})</div><div class="j-section"><table class="dtc-tbl"><thead><tr><th>Code</th><th>Description</th><th>Severity</th></tr></thead><tbody>
+  ${t.dtcs.map(d=>`<tr><td class="dtc-code">${d.code}</td><td>${d.desc}</td><td><span class="sev ${d.sev}">${d.sev==='h'?'High':d.sev==='m'?'Med':'Low'}</span></td></tr>`).join('')}
+  </tbody></table></div>`;
+  b.innerHTML=h;
+}
+
+function renderFleet(){
+  const b=document.getElementById('panelBody'),q=document.getElementById('searchInput').value.toLowerCase();
+  const list=TRUCKS.filter(t=>{
+    if(q&&!t.id.toLowerCase().includes(q)&&!t.driver.toLowerCase().includes(q)&&!t.vin.toLowerCase().includes(q)&&!t.make.toLowerCase().includes(q)&&!t.model.toLowerCase().includes(q))return false;
+    if(activeFilter!=='all'&&t.status!==activeFilter)return false;
+    return true;
+  });
+  b.innerHTML=`<div class="sec-label">Vehicles (${list.length})</div>`+list.map(t=>`<div class="v-card ${t.id===selectedTruckId?'sel':''}" onclick="selectTruck('${t.id}')">
+    <div class="v-top"><span class="v-id"><svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="1" y="6" width="22" height="11" rx="2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>${t.id}</span><span class="v-st ${t.status}">${t.status}</span></div>
+    <div class="v-vehicle"><span>${t.year} ${t.make} ${t.model}</span> · VIN: <span>${t.vin.slice(-6)}</span></div>
+    <div class="v-grid">
+      <div class="v-d">Speed: <span>${t.speed} mph</span></div><div class="v-d">RPM: <span>${t.rpm}</span></div>
+      <div class="v-d">Driver: <span>${shortName(t.driver)}</span></div><div class="v-d">Fuel: <span>${t.fuel}%</span></div>
+    </div>
+  </div>`).join('');
+}
+
+function renderPanel(){
+  ({alerts:renderAlerts,j1939:renderJ1939,dtc:renderDtc,fleet:renderFleet})[activeTab]();
+}
+
+// ══════════════════════════════════════════════════
+//  EVENTS
+// ══════════════════════════════════════════════════
+document.querySelectorAll('.ptab').forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    document.querySelectorAll('.ptab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active'); activeTab=tab.dataset.tab; renderPanel();
+  });
+});
+document.querySelectorAll('.map-chip').forEach(c=>c.addEventListener('click',()=>filterMarkers(c.dataset.filter)));
+document.getElementById('searchInput').addEventListener('input',()=>{if(activeTab==='fleet')renderFleet()});
+
+// ══════════════════════════════════════════════════
+//  LIVE SIMULATION — Route Following Movement
+// ══════════════════════════════════════════════════
+const MOVE_SPEED = 0.055;
+let tickCount = 0;
+
+function simulate(){
+  tickCount++;
+  TRUCKS.forEach(t=>{
+    if(t.status==='moving' && ROUTES[t.id]){
+      const route=ROUTES[t.id], rs=routeState[t.id];
+      rs.prog += MOVE_SPEED + Math.random()*0.02;
+      if(rs.prog>=1){ rs.prog=0; rs.idx=(rs.idx+1)%(route.length-1); }
+      const from=route[rs.idx], to=route[(rs.idx+1)%route.length];
+      t.lat=lerp(from[0],to[0],rs.prog);
+      t.lng=lerp(from[1],to[1],rs.prog);
+      rs.bearing=getBearing(from[0],from[1],to[0],to[1]);
+      markers[t.id].setLatLng([t.lat,t.lng]);
+
+      // Fluctuate telemetry
+      t.speed=Math.round(Math.max(40,Math.min(80,t.speed+(Math.random()-.5)*3)));
+      t.rpm=Math.max(1200,Math.min(2200,t.rpm+Math.round((Math.random()-.5)*60)));
+      t.engine.load=Math.round(Math.max(40,Math.min(90,t.engine.load+(Math.random()-.5)*2)));
+      t.engine.coolant=Math.round(Math.max(185,Math.min(210,t.engine.coolant+(Math.random()-.5)*1.5)));
+      t.engine.oil=Math.round(Math.max(40,Math.min(58,t.engine.oil+(Math.random()-.5)*1)));
+      t.engine.boost=+(Math.max(15,Math.min(28,t.engine.boost+(Math.random()-.5)*1))).toFixed(1);
+      t.engine.fuelRate=+(Math.max(5.5,Math.min(10,t.engine.fuelRate+(Math.random()-.5)*.3))).toFixed(1);
+      t.behavior.throttle=Math.round(Math.max(15,Math.min(70,t.behavior.throttle+(Math.random()-.5)*4)));
+    }
+  });
+
+  // Update icons every 3rd tick to reduce DOM thrash
+  if(tickCount%3===0) updateMarkerIcons();
+
+  if(selectedTruckId){
+    updateHud();
+    if(activeTab==='j1939') renderJ1939();
+  }
+  if(tickCount%5===0) renderKpis();
+  if(activeTab==='fleet'&&tickCount%4===0) renderFleet();
+}
+
+// ══════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════
+// Init is called by router
+function initDashboard() {
+  window._map = map;
+  renderKpis(); addMarkers(); renderPanel();
+  document.getElementById('notifCount').textContent=TRUCKS.reduce((s,t)=>s+t.alerts.length,0);
+  if(window._simInterval) clearInterval(window._simInterval);
+  window._simInterval = setInterval(simulate, 1200);
+  setTimeout(function(){ map.invalidateSize(); }, 200);
+}
+
+</script>
+</body>
+</html>
